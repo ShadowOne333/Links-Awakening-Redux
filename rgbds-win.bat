@@ -1,7 +1,7 @@
 @echo off
 setlocal enabledelayedexpansion
 
-set "RGBDS_VERSION=0.9.4"
+set "RGBDS_VERSION=1.0.4"
 set "RGBDS_DIR=rgbds"
 
 set "WIN64_URL=https://github.com/gbdev/rgbds/releases/download/v%RGBDS_VERSION%/rgbds-win64.zip"

@@ -1,6 +1,7 @@
 ; Configure a wDrawCommand to write pixels for a black tile to the VRAM of the next letter.
 ClearLetterPixels::
     IF VWF
+	call resetVWFState
 	ld   a, [wDialogBoxPosIndex]              ;; 1C:49F1 $FA $68 $D6
     ELSE
         ld   a, [wDialogCharacterIndex]           ;; 1C:49F1 $FA $70 $C1

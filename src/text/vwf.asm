@@ -20,9 +20,11 @@ variableWidthFont:
 	cp $00
 	ret z
 	
-	; If it's the first character
+	; If it's the first character (both bytes of the 16-bit index must be 0,
+	; otherwise the VWF re-initializes when the 8-bit index wraps at char 256)
 	ld a, [wDialogCharacterIndex]
-	cp $00
+	ld hl, wDialogCharacterIndexHi
+	or [hl]
 	call z, initVWF
 
 	call initTile
@@ -153,6 +155,26 @@ CopyLine:
 	dec  e
 	jr   nz, .Loop
 	ret
+
+; Called before the first character of a dialog is drawn (see ClearLetterPixels).
+; The engine builds the draw command for a character from wDialogBoxPosIndex
+; *before* variableWidthFont runs, so all VWF state must be reset beforehand,
+; otherwise the first glyph is drawn using stale values from the previous dialog.
+resetVWFState:
+	ld a, [wDialogCharacterIndex]
+	ld hl, wDialogCharacterIndexHi
+	or [hl]
+	ret nz
+	xor a
+	ld hl, wDialogBoxPosIndex
+	ldi [hl], a	; wDialogBoxPosIndex
+	ldi [hl], a	; wDialogBoxPosIndexHi
+	ldi [hl], a	; PIXELS_TO_SUBTRACT
+	ld [hl], a	; PIXELS_TO_ADD
+	ld [CURR_CHAR_SIZE], a
+	ld [IS_TILE_READY], a
+	ld [IS_CHAR_READY], a
+	jr clearTileBuffer
 
 initVWF:
 	xor a
