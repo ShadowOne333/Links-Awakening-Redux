@@ -7436,7 +7436,49 @@ Data_036_6D3B::
     dw   ColorDungeonOBJPalette3
     dw   ColorDungeonOBJPalette4
 
+; When the Color Dungeon entrance has already been opened, reload the room with the stairs revealed (instead of the last tombstone), as the room is always loaded with the default layout.
+OpenColorDungeonEntranceOnLoad::
+    ld   a, [wColorDungonCorrectTombStones]
+    cp   $80
+    ret  nz
+
+    ld   a, [wIsIndoor]
+    and  a
+    ret  nz
+
+    ldh  a, [hMapRoom]
+    cp   ROOM_OW_COLOR_DUNGEON_ENTRANCE
+    ret  nz
+
+    ; Same objects as the ones written when the puzzle is solved (see func_003_51C9 and 03_pushed_block.asm): stairs where the last tomb stone  was, and the tomb stone itself one tile further, in the direction it was pushed.
+    ; On GBC, the BG is drawn from the copy of the objects in WRAM bank 2, so also update that copy.
+    ld   hl, wRoomObjects + $17
+    ld   [hl], $C6
+    ld   a, BANK(@) | $80
+    call BackupObjectInRAM2
+
+    ; e = direction in which the stone was pushed (stored in the room status)
+    ld   a, [wOverworldRoomStatus + ROOM_OW_COLOR_DUNGEON_ENTRANCE]
+    and  $03
+    ld   e, a
+    ld   d, $00
+    ld   hl, ColorDungeonTombStoneOffsets
+    add  hl, de
+    ld   a, [hl]
+    add  $17
+    ld   e, a
+    ld   hl, wRoomObjects
+    add  hl, de
+    ld   [hl], $C4
+    ld   a, BANK(@) | $80
+    jp   BackupObjectInRAM2
+
+; Offset of the last tomb stone from its original position, indexed by the direction it was pushed (right, left, up, down).
+ColorDungeonTombStoneOffsets::
+    db   $01, $FF, $F0, $10
+
 func_036_6D4D::
+    call OpenColorDungeonEntranceOnLoad
     ldh  a, [hMapId]                              ;; 36:6D4D $F0 $F7
     cp   MAP_COLOR_DUNGEON                        ;; 36:6D4F $FE $FF
     ret  nz                                       ;; 36:6D51 $C0

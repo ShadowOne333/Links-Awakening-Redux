@@ -1179,22 +1179,14 @@ DidKillEnemy::
     ld   a, [hl]                                  ;; 00:3F62 $7E
     cp   $FF                                      ;; 00:3F63 $FE $FF
     jr   z, UnloadEntity                          ;; 00:3F65 $28 $26
-    ; Increase wKillCount
-    push af                                       ;; 00:3F67 $F5
-    ld   a, [wKillCount]                          ;; 00:3F68 $FA $B5 $DB
-    ld   e, a                                     ;; 00:3F6B $5F
-    ld   d, b                                     ;; 00:3F6C $50
-    inc  a                                        ;; 00:3F6D $3C
-    ld   [wKillCount], a                          ;; 00:3F6E $EA $B5 $DB
-    ; Append entity ID to wKillOrder array
-    ; There's a bug here: The bounds of wKillOrder
-    ; isn't checked, and can overflow, which can
-    ; cause the so-called "Tunic Glitch" among others.
-    ld   a, [hl]                                  ;; 00:3F71 $7E
-    ld   hl, wKillOrder                           ;; 00:3F72 $21 $B6 $DB
-    add  hl, de                                   ;; 00:3F75 $19
-    ld   [hl], a                                  ;; 00:3F76 $77
-    pop  af                                       ;; 00:3F77 $F1
+    ; Increase wKillCount and append the entity ID to the wKillOrder array (done in another bank, as there is no space left in bank 0 for the bounds check).
+    ; The original code did not check the bounds of wKillOrder, so it could overflow into other variables like wTunicType (the so-called "Tunic Glitch" bug).
+    push af
+    ld   a, BANK(AppendKillOrder)
+    ld   [rSelectROMBank], a
+    call AppendKillOrder
+    call ReloadSavedBank
+    pop  af
 
 .label_3F78
     cp   $08                                      ;; 00:3F78 $FE $08

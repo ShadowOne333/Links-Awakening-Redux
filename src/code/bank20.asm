@@ -693,6 +693,18 @@ CheckPushedTombStone::
     ld   a, $80                                   ;; 20:49A3 $3E $80
     ld   [wColorDungonCorrectTombStones], a       ;; 20:49A5 $EA $D9 $DD
 
+    ; Also remember it in the (saved) overworld room status, so the entrance stays open when leaving the room, or after reloading the game.
+    ; The direction in which the last tomb stone was pushed is stored in bits 0-1 (DIRECTION_RIGHT/LEFT/UP/DOWN), to redraw the stone at the same place later.
+    ldh  a, [hLinkDirection]
+    and  $03
+    or   OW_ROOM_STATUS_CHANGED
+    ld   e, a
+    ld   hl, wOverworldRoomStatus + ROOM_OW_COLOR_DUNGEON_ENTRANCE
+    ld   a, [hl]
+    and  $FC
+    or   e
+    ld   [hl], a
+
     ; Play the puzzle solved jingle
     ld   a, JINGLE_PUZZLE_SOLVED                  ;; 20:49A8 $3E $02
     ldh  [hJingle], a                             ;; 20:49AA $E0 $F2
@@ -1264,6 +1276,25 @@ PlayBoomerangSfx::
 PlayBoomerangSfx.return::
     ret                                           ;; 20:4CA2 $C9
 
+; Append an entity ID to the wKillOrder array, and increase wKillCount.
+; Unlike the original code, this doesn't overflow when the array is full: it used to write into the following WRAM variables, which caused the "Tunic Glitch".
+; Inputs:
+;   hl   address of the entity ID to append
+AppendKillOrder::
+    ld   a, [wKillCount]
+    cp   wKillOrder.end - wKillOrder
+    ret  nc
+
+    ld   e, a
+    ld   d, $00
+    inc  a
+    ld   [wKillCount], a
+    ld   a, [hl]
+    ld   hl, wKillOrder
+    add  hl, de
+    ld   [hl], a
+    ret
+
 ResetRoomVariables::
     xor  a                                        ;; 20:4CA3 $AF
     ldh  [hFreeWarpDataAddress], a                ;; 20:4CA4 $E0 $E6
@@ -1284,6 +1315,12 @@ ResetRoomVariables::
     ld   [wC5A6], a                               ;; 20:4CCF $EA $A6 $C5
     ld   [wCompassSfxCountdown], a                ;; 20:4CD2 $EA $62 $D4
     ld   [wC3CD], a                               ;; 20:4CD5 $EA $CD $C3
+    ; Reset the tombstones puzzle, unless it has already been solved (in which case the entrance stays open)
+    ld   a, [wOverworldRoomStatus + ROOM_OW_COLOR_DUNGEON_ENTRANCE]
+    and  OW_ROOM_STATUS_CHANGED
+    jr   z, .storeTombStones
+    ld   a, $80
+.storeTombStones
     ld   [wColorDungonCorrectTombStones], a       ;; 20:4CD8 $EA $D9 $DD
     ld   a, $FF                                   ;; 20:4CDB $3E $FF
     ld   [wWarpStructs], a                        ;; 20:4CDD $EA $01 $D4
